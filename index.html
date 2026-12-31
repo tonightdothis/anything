@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060912">
+  <meta name="description" content="新年快乐！送你一整片烟花夜空。轻触屏幕放一朵烟花，收下一句新年祝福。">
+  <title>新年快乐 · 送你一场烟花</title>
+  <!-- 图标和全部资源内置，单个文件可以直接打开。 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23060912'/%3E%3Cpath d='m20 5 3.5 11.5L35 20l-11.5 3.5L20 35l-3.5-11.5L5 20l11.5-3.5Z' fill='%23f1cc8a'/%3E%3C/svg%3E">
+  <style>
+    /* 只保留标题和一个操作入口，把整片空间交给烟花。 */
+    :root { color-scheme: dark; --serif: "STKaiti", "KaiTi", "Kaiti SC", "Noto Serif SC", serif; }
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: #060912; }
+    body { margin: 0; min-width: 280px; color: #f5dfba; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; touch-action: manipulation; }
+    button:focus-visible { outline: 2px solid #ffedca; outline-offset: 6px; }
+    .scene { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; min-height: 100vh; min-height: 100svh; overflow: hidden; touch-action: manipulation; background: radial-gradient(ellipse at 50% 115%, #51312642, transparent 52%), linear-gradient(#040711, #0b1221 73%, #131822); }
+    .sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #stars { z-index: -3; }
+    #fireworks { z-index: -1; }
+    .horizon { position: absolute; z-index: -2; bottom: -19%; left: -20%; width: 140%; height: 24%; border-radius: 50%; border-top: 1px solid #d6b47a1c; background: #0a101b; pointer-events: none; }
+    .heading { position: relative; z-index: 1; text-align: center; padding: calc(35px + env(safe-area-inset-top)) 22px 0; pointer-events: none; }
+    .year { margin: 0 0 9px; padding-left: .35em; color: #c6a779; font: 11px/1.5 Georgia, serif; letter-spacing: .35em; }
+    h1 { margin: 0; padding-left: .18em; color: #f6deb4; font: 400 49px/1.35 var(--serif); letter-spacing: .18em; text-shadow: 0 0 35px #edbe6c24; }
+    .heading-line { width: 30px; height: 1px; margin: 19px auto 0; background: #d0aa6952; }
+    .open-sky { flex: 1; width: 100%; min-height: 270px; }
+    .footer { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; padding: 25px calc(20px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
+    .launch-button { display: inline-flex; align-items: center; justify-content: center; gap: 11px; min-width: 188px; min-height: 50px; border: 1px solid #d5b27a7a; border-radius: 30px; padding: 13px 28px; color: #f0d4a5; background: #0d1421bb; box-shadow: 0 0 28px #d7a9600c, inset 0 0 16px #e2b66c06; font-size: 13px; letter-spacing: .14em; cursor: pointer; transition: background .2s, border-color .2s, transform .2s; }
+    .launch-button svg { width: 19px; height: 19px; }
+    .launch-button:active { transform: scale(.97); }
+    .hint { margin: 15px 0 0; color: #888d99; font-size: 10px; line-height: 1.7; letter-spacing: .1em; text-align: center; }
+    .touch-hint { display: none; }
+    .blessing { position: fixed; z-index: 4; left: 50%; bottom: calc(153px + env(safe-area-inset-bottom)); width: max-content; max-width: min(460px, calc(100vw - 36px)); padding: 15px 25px; margin: 0; color: #ffdfaa; border: 1px solid #d8b67a2e; border-radius: 12px; background: #0b1222cc; -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); font: 21px/1.7 var(--serif); letter-spacing: .06em; text-align: center; opacity: 0; transform: translate(-50%, 10px); pointer-events: none; }
+    .blessing.is-visible { animation: blessing-float 3s ease both; }
+    @keyframes blessing-float { 0% { opacity: 0; transform: translate(-50%, 12px); } 12%, 78% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -12px); } }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (hover: hover) { .launch-button:hover { border-color: #f1cc8a; background: #26304499; transform: translateY(-2px); } }
+    @media (pointer: coarse) { .desktop-hint { display: none; } .touch-hint { display: inline; } .launch-button { min-height: 52px; } }
+    /* 竖屏适配刘海、安全区和窄屏，按钮保持足够的触摸面积。 */
+    @media (max-width: 640px) {
+      .heading { padding-top: calc(28px + env(safe-area-inset-top)); }
+      h1 { font-size: clamp(30px, 9.6vw, 41px); letter-spacing: .15em; }
+      .year { font-size: 10px; margin-bottom: 8px; }
+      .heading-line { margin-top: 16px; width: 25px; }
+      .open-sky { min-height: 230px; }
+      .footer { padding-bottom: calc(25px + env(safe-area-inset-bottom)); }
+      .launch-button { min-width: 178px; font-size: 12px; }
+      .hint { font-size: 9px; margin-top: 14px; letter-spacing: .05em; }
+      .blessing { font-size: 19px; padding: 13px 20px; bottom: calc(148px + env(safe-area-inset-bottom)); }
+    }
+    /* 横屏压缩标题留白，安全区同时覆盖左右两侧。 */
+    @media (orientation: landscape) and (max-height: 540px) {
+      .heading { padding-top: calc(14px + env(safe-area-inset-top)); }
+      .year { font-size: 9px; margin-bottom: 3px; } h1 { font-size: 30px; }
+      .heading-line { display: none; } .open-sky { min-height: 130px; }
+      .footer { padding-top: 10px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+      .hint { margin-top: 8px; } .blessing { bottom: calc(112px + env(safe-area-inset-bottom)); font-size: 18px; padding: 10px 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .launch-button { transition: none; } .blessing.is-visible { animation: none; opacity: 1; transform: translateX(-50%); } }
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene">
+    <!-- 星层单独绘制，动态层只处理烟花与余晖。 -->
+    <canvas class="sky" id="stars" aria-hidden="true"></canvas><div class="horizon" aria-hidden="true"></div><canvas class="sky" id="fireworks" aria-hidden="true"></canvas>
+    <header class="heading"><p class="year">HAPPY NEW YEAR · 2027</p><h1>新年快乐</h1><div class="heading-line" aria-hidden="true"></div></header>
+    <main class="open-sky" aria-label="烟花夜空，轻点任意位置燃放烟花"><span class="sr-only">也可以使用下方按钮燃放烟花，每次手动燃放都会收到一句新年祝福。</span></main>
+    <footer class="footer">
+      <button class="launch-button" id="launch-button" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 1.8 6.7L21 12l-7.2 2.3L12 21l-1.8-6.7L3 12l7.2-2.3ZM19 2v4M17 4h4M4 18v4M2 20h4" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>放一朵烟花</button>
+      <p class="hint"><span class="desktop-hint">烟花正为你绽放 · 也可以轻点夜空</span><span class="touch-hint">烟花正为你绽放 · 也可以轻触屏幕</span></p>
+    </footer>
+    <p class="blessing" id="blessing" role="status" aria-live="polite" aria-atomic="true"></p>
+    <noscript><p>新年快乐！开启 JavaScript 即可欣赏和燃放烟花。</p></noscript>
+  </div>
+  <script>
+    /* 所有动画状态放在独立作用域中，页面不依赖第三方库。 */
+    (() => {
+      const scene = document.getElementById('scene');
+      const canvas = document.getElementById('fireworks');
+      const context = canvas.getContext('2d');
+      const stars = document.getElementById('stars');
+      const starContext = stars.getContext('2d');
+      const blessing = document.getElementById('blessing');
+      const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+      const tau = Math.PI * 2;
+      const colors = { gold: ['#fff6d8', '#ffd38b', '#e9aa4f', '#f7c469'], pink: ['#ffe1ed', '#ff8cbc', '#ff568d', '#ffc7d9'], blue: ['#e1f8ff', '#86cfff', '#579bff', '#bbdfff'], purple: ['#f4e4ff', '#c69bff', '#996aff', '#e4b8ff'], mint: ['#e6fff6', '#89edce', '#45d5b5', '#b7ffe7'], rainbow: ['#ff8b9e', '#ffdb86', '#a3f1c6', '#83cfff', '#c69bff', '#ffc4e0'] };
+      const types = ['willow', 'peony', 'heart', 'saturn', 'chrysanthemum', 'palm', 'star', 'cascade', 'rings', 'spiral', 'smile', 'brocade'];
+      const wishes = ['新岁胜旧岁，万事皆可期', '愿你所求皆如愿，所行皆坦途', '愿你眼里有光，心中有热爱', '新的一年，平安喜乐', '愿好事发生，好运常在', '愿你奔赴的，都是好风景', '所遇皆温柔，所得皆欢喜', '愿你三餐四季，温暖有趣', '愿所有美好，都如期而至', '新年快乐，记得多爱自己', '愿你一路生花，自在如风', '愿烟火里的心愿，都能实现', '把烦恼留给去年，把快乐带进新年', '愿家人闲坐，灯火可亲', '愿日子有盼头，生活有甜头', '愿你有梦可追，也有人可依'];
+      let width = 0; let height = 0; let compact = false;
+      let rockets = []; let particles = []; let buds = []; let flashes = [];
+      let typeBag = []; let lastType = ''; let wishIndex = -1;
+      let lastTime = 0; let nextAuto = 0; let frame = 0; let resizeFrame = 0;
+      let blessingTimer = 0; let openingStep = 0; let launchSide = false;
+
+      /* 随机只用于视觉；洗牌避免连续重复同一种造型。 */
+      function random(min, max) { return min + Math.random() * (max - min); }
+      function choose(list) { return list[Math.floor(Math.random() * list.length)]; }
+      function nextType() {
+        if (!typeBag.length) {
+          typeBag = [...types];
+          for (let index = typeBag.length - 1; index > 0; index -= 1) { const other = Math.floor(random(0, index + 1)); [typeBag[index], typeBag[other]] = [typeBag[other], typeBag[index]]; }
+          if (typeBag[typeBag.length - 1] == lastType) typeBag.reverse();
+        }
+        lastType = typeBag.pop(); return lastType;
+      }
+
+      /* 限制手机像素密度和粒子总量，兼顾清晰度与持续运行的性能。 */
+      function resize() {
+        const bounds = scene.getBoundingClientRect(); width = bounds.width; height = bounds.height;
+        compact = matchMedia('(max-width: 640px), (pointer: coarse)').matches;
+        const ratio = Math.min(devicePixelRatio || 1, compact ? 1.5 : 2);
+        for (const layer of [canvas, stars]) { layer.width = Math.round(width * ratio); layer.height = Math.round(height * ratio); }
+        context.setTransform(ratio, 0, 0, ratio, 0, 0); starContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+        starContext.clearRect(0, 0, width, height);
+        const count = Math.min(240, Math.floor(width * height / 4400));
+        for (let index = 0; index < count; index += 1) {
+          const x = random(0, width); const y = random(0, height * .93);
+          starContext.fillStyle = 'rgba(226,231,245,' + random(.16, .62) + ')';
+          starContext.beginPath(); starContext.arc(x, y, random(.35, 1.05), 0, tau); starContext.fill();
+          if (index % 28 == 0) { starContext.strokeStyle = '#c3d6ff35'; starContext.lineWidth = .6; starContext.beginPath(); starContext.moveTo(x - 3, y); starContext.lineTo(x + 3, y); starContext.moveTo(x, y - 3); starContext.lineTo(x, y + 3); starContext.stroke(); }
+        }
+      }
+      function paletteFor(type) {
+        if (['willow', 'brocade', 'palm', 'smile', 'star'].includes(type)) return colors.gold;
+        if (type == 'heart') return choose([colors.pink, colors.purple]);
+        return choose(Object.values(colors));
+      }
+
+      /* 火箭携带拖尾升空；快速点击时仍保证每一次操作都有对应烟花。 */
+      function launch(x, y, type = nextType(), opening = false) {
+        const targetX = Math.max(22, Math.min(width - 22, x)); const targetY = Math.max(55, Math.min(height - 65, y));
+        if (rockets.length >= 14) { const oldest = rockets.shift(); explode(oldest.targetX, oldest.targetY, oldest.type, oldest.palette, oldest.size); }
+        // 开场使用金、蓝、粉三组色彩，避免首次打开时烟花颜色过于接近。
+        const palette = opening && type == 'chrysanthemum' ? colors.blue : (opening && type == 'rings' ? colors.pink : paletteFor(type));
+        rockets.push({ startX: targetX + random(-width * .1, width * .1), startY: height + 12, targetX, targetY, x: targetX, y: height + 12, progress: 0, duration: motionPreference.matches ? .45 : random(.8, 1.25), type, palette, size: opening ? 1.16 : random(.82, 1.12), trail: [] });
+      }
+      function addParticle(x, y, vx, vy, color, options = {}) {
+        if (particles.length >= (compact ? 1250 : 2400)) return;
+        particles.push({ x, y, vx, vy, age: 0, life: (options.life || random(1.9, 2.8)) * (motionPreference.matches ? .45 : 1), color, gravity: options.gravity ?? 27, drag: options.drag ?? .982, size: options.size ?? random(.9, 1.6), flicker: options.flicker || false, tail: options.tail ?? 3, seed: random(0, tau), history: [] });
+      }
+      function flash(x, y, color, size) { flashes.push({ x, y, color, size, life: .24 }); }
+
+      /* 十二种独立造型：垂柳、牡丹、爱心、土星、菊花、棕榈、星形、花束、双环、螺旋、笑脸、锦冠。 */
+      function explode(x, y, type, palette, size = 1, miniature = false) {
+        const radius = Math.min(width * (compact ? .25 : .17), height * .27, 245) * size * (miniature ? .35 : 1);
+        const count = Math.round((compact ? 105 : 165) * (miniature ? .4 : 1) * (motionPreference.matches ? .55 : 1));
+        const speed = radius * 1.7; flash(x, y, palette[0], miniature ? 24 : 58);
+        if (type == 'heart') {
+          for (let index = 0; index < count; index += 1) {
+            const angle = index / count * tau; const scale = index % 4 == 0 ? random(.25, .85) : random(.96, 1.02);
+            const vx = Math.pow(Math.sin(angle), 3); const vy = -(13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle)) / 16;
+            addParticle(x, y, vx * speed * scale, vy * speed * scale, palette[index % palette.length], { gravity: 9, drag: .979, life: random(2.4, 3), tail: 2 });
+          } return;
+        }
+        if (type == 'star') {
+          for (let index = 0; index < count; index += 1) {
+            const position = index / count * 10; const vertex = Math.floor(position); const progress = position - vertex;
+            const angleA = -Math.PI / 2 + vertex * Math.PI / 5; const angleB = angleA + Math.PI / 5;
+            const radiusA = vertex % 2 == 0 ? 1 : .44; const radiusB = vertex % 2 == 0 ? .44 : 1;
+            const vx = (Math.cos(angleA) * radiusA * (1 - progress) + Math.cos(angleB) * radiusB * progress) * speed;
+            const vy = (Math.sin(angleA) * radiusA * (1 - progress) + Math.sin(angleB) * radiusB * progress) * speed;
+            addParticle(x, y, vx, vy, palette[index % palette.length], { gravity: 10, drag: .978, life: 2.7, tail: 2 });
+          } return;
+        }
+        if (type == 'smile') {
+          for (let index = 0; index < count; index += 1) { const angle = index / count * tau; addParticle(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, palette[index % palette.length], { gravity: 7, drag: .98, life: 2.9, tail: 1 }); }
+          for (let index = 0; index < 32; index += 1) { const angle = Math.PI * (.15 + .7 * index / 31); addParticle(x, y, Math.cos(angle) * speed * .53, Math.sin(angle) * speed * .53, '#fff0b6', { gravity: 7, drag: .98, life: 2.9, tail: 1 }); }
+          for (const side of [-1, 1]) { for (let index = 0; index < 7; index += 1) { addParticle(x, y, (side * .34 + random(-.035, .035)) * speed, (-.28 + random(-.045, .045)) * speed, '#fff0b6', { gravity: 7, drag: .98, life: 2.9, size: 1.7, tail: 1 }); } }
+          return;
+        }
+        if (['rings', 'saturn', 'spiral'].includes(type)) {
+          const tilt = random(-.6, .6);
+          for (let index = 0; index < count; index += 1) {
+            const progress = index / count; const ring = index % 2; const angle = progress * tau * (type == 'spiral' ? 3 : 1);
+            const scale = type == 'spiral' ? .15 + progress * .9 : (ring ? .62 : 1); const squash = type == 'saturn' ? .32 : (ring ? .72 : 1);
+            let vx = Math.cos(angle) * speed * scale; let vy = Math.sin(angle) * speed * scale * squash;
+            [vx, vy] = [vx * Math.cos(tilt) - vy * Math.sin(tilt), vx * Math.sin(tilt) + vy * Math.cos(tilt)];
+            addParticle(x, y, vx, vy, palette[ring ? 0 : 1], { gravity: 12, drag: .982, life: random(2.3, 3), tail: type == 'spiral' ? 5 : 2 });
+          }
+          if (type == 'saturn') { for (let index = 0; index < count * .6; index += 1) { const angle = random(0, tau); const velocity = Math.sqrt(Math.random()) * speed * .45; addParticle(x, y, Math.cos(angle) * velocity, Math.sin(angle) * velocity, palette[index % palette.length], { gravity: 12, drag: .982, life: 2.7 }); } }
+          return;
+        }
+        if (type == 'palm') {
+          const arms = compact ? 9 : 12;
+          for (let arm = 0; arm < arms; arm += 1) { const angle = arm / arms * tau; for (let index = 0; index < 13; index += 1) { const velocity = speed * (.32 + index / 13 * .78) * .7; addParticle(x, y, Math.cos(angle) * velocity + random(-4, 4), Math.sin(angle) * velocity, palette[index % palette.length], { gravity: 37, drag: .99, life: random(2.8, 3.8), size: 1.6, tail: 6, flicker: index % 3 == 0 }); } }
+          return;
+        }
+        if (type == 'cascade') { for (let index = 0; index < 7; index += 1) { const angle = index / 7 * tau; buds.push({ x, y, vx: Math.cos(angle) * speed * .65, vy: Math.sin(angle) * speed * .65, age: 0, delay: random(.48, .72), palette: index % 2 ? colors.gold : palette }); } }
+        const willow = ['willow', 'brocade'].includes(type);
+        for (let index = 0; index < count; index += 1) {
+          const angle = index / count * tau + random(-.02, .02); const layer = type == 'peony' ? (index % 3 == 0 ? .52 : 1) : 1;
+          const spread = type == 'chrysanthemum' ? random(.82, 1.04) : Math.pow(Math.random(), willow ? .35 : .5); const velocity = speed * spread * layer * (willow ? .68 : 1);
+          addParticle(x, y, Math.cos(angle) * velocity, Math.sin(angle) * velocity, palette[index % palette.length], { gravity: willow ? 37 : 26, drag: willow ? .991 : .982, life: willow ? random(3.1, 4.4) : random(2.2, 3.05), tail: willow ? 7 : (type == 'chrysanthemum' ? 5 : 3), size: willow ? random(.85, 1.4) : random(1, 1.8), flicker: willow || index % 5 == 0 });
+          if (type == 'brocade' && index % 5 == 0) { buds.push({ x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity, age: 0, delay: random(.75, 1.35), palette: colors.gold, crackle: true }); }
+        }
+      }
+
+      /* 分段绘制火箭拖尾，头部使用明亮的细小光点。 */
+      function drawRockets(delta) {
+        for (let index = rockets.length - 1; index >= 0; index -= 1) {
+          const rocket = rockets[index]; rocket.progress = Math.min(1, rocket.progress + delta / rocket.duration);
+          const ease = 1 - Math.pow(1 - rocket.progress, 1.65); rocket.x = rocket.startX + (rocket.targetX - rocket.startX) * ease; rocket.y = rocket.startY + (rocket.targetY - rocket.startY) * ease;
+          rocket.trail.push([rocket.x, rocket.y]); if (rocket.trail.length > 12) rocket.trail.shift();
+          for (let trailIndex = 1; trailIndex < rocket.trail.length; trailIndex += 1) { context.globalAlpha = trailIndex / rocket.trail.length * .8; context.strokeStyle = rocket.palette[0]; context.lineWidth = trailIndex / rocket.trail.length * 1.7; context.beginPath(); context.moveTo(...rocket.trail[trailIndex - 1]); context.lineTo(...rocket.trail[trailIndex]); context.stroke(); }
+          context.globalAlpha = .9; context.fillStyle = '#fff7dd'; context.beginPath(); context.arc(rocket.x, rocket.y, 1.7, 0, tau); context.fill();
+          if (rocket.progress >= 1) { explode(rocket.targetX, rocket.targetY, rocket.type, rocket.palette, rocket.size); rockets.splice(index, 1); }
+        }
+      }
+      /* 花束的载体飞散后再次绽放，锦冠则散落细小金色爆闪。 */
+      function drawBuds(delta) {
+        for (let index = buds.length - 1; index >= 0; index -= 1) {
+          const bud = buds[index]; bud.age += delta; const friction = Math.pow(.985, delta * 60);
+          bud.vx *= friction; bud.vy = bud.vy * friction + 20 * delta; bud.x += bud.vx * delta; bud.y += bud.vy * delta;
+          if (bud.age >= bud.delay) {
+            buds.splice(index, 1);
+            if (bud.crackle) { for (let spark = 0; spark < 5; spark += 1) { const angle = random(0, tau); const velocity = random(12, 38); addParticle(bud.x, bud.y, Math.cos(angle) * velocity, Math.sin(angle) * velocity, choose(bud.palette), { life: random(.35, .75), flicker: true, size: 1.3, gravity: 30, tail: 1 }); } }
+            else { explode(bud.x, bud.y, 'peony', bud.palette, .85, true); }
+          }
+        }
+      }
+      /* 独立的重力、阻力和明暗尾迹共同形成下坠花瓣与闪烁余烬。 */
+      function drawParticles(delta, now) {
+        context.lineCap = 'round';
+        for (let index = particles.length - 1; index >= 0; index -= 1) {
+          const particle = particles[index]; particle.age += delta; if (particle.age >= particle.life) { particles.splice(index, 1); continue; }
+          particle.history.push([particle.x, particle.y]); if (particle.history.length > particle.tail) particle.history.shift();
+          const friction = Math.pow(particle.drag, delta * 60); particle.vx *= friction; particle.vy = particle.vy * friction + particle.gravity * delta; particle.x += particle.vx * delta; particle.y += particle.vy * delta;
+          const fade = Math.pow(1 - particle.age / particle.life, .65); const flicker = particle.flicker ? .55 + .45 * Math.abs(Math.sin(now * .014 + particle.seed)) : 1;
+          context.strokeStyle = particle.color;
+          for (let trailIndex = 1; trailIndex < particle.history.length; trailIndex += 1) { context.globalAlpha = fade * flicker * trailIndex / particle.history.length * .65; context.lineWidth = Math.max(.35, particle.size * trailIndex / particle.history.length * fade); context.beginPath(); context.moveTo(...particle.history[trailIndex - 1]); context.lineTo(...particle.history[trailIndex]); context.stroke(); }
+          const last = particle.history[particle.history.length - 1]; context.globalAlpha = fade * flicker; context.lineWidth = Math.max(.4, particle.size * fade); context.beginPath(); context.moveTo(...last); context.lineTo(particle.x, particle.y); context.stroke();
+          context.fillStyle = particle.color; context.beginPath(); context.arc(particle.x, particle.y, Math.max(.45, particle.size * fade * .7), 0, tau); context.fill();
+        }
+        for (let index = flashes.length - 1; index >= 0; index -= 1) { const light = flashes[index]; light.life -= delta; if (light.life <= 0) { flashes.splice(index, 1); continue; } const glow = context.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.size); glow.addColorStop(0, light.color); glow.addColorStop(1, 'transparent'); context.globalAlpha = light.life / .24 * .4; context.fillStyle = glow; context.fillRect(light.x - light.size, light.y - light.size, light.size * 2, light.size * 2); }
+      }
+
+      /* 自动开场三枚礼花，随后交替选择夜空两侧，中央也会间歇绽放。 */
+      function render(now) {
+        const delta = Math.min((now - lastTime) / 1000 || .016, .04); lastTime = now;
+        context.globalCompositeOperation = 'destination-out'; context.globalAlpha = 1; context.fillStyle = 'rgba(0,0,0,' + (1 - Math.pow(.79, delta * 60)) + ')'; context.fillRect(0, 0, width, height);
+        context.globalCompositeOperation = 'lighter'; drawRockets(delta); drawBuds(delta); drawParticles(delta, now); context.globalAlpha = 1;
+        if (!motionPreference.matches && now >= nextAuto) {
+          if (openingStep < 3) { const entries = compact ? [[.32, .32, 'willow'], [.68, .49, 'chrysanthemum'], [.36, .63, 'rings']] : [[.24, .36, 'willow'], [.76, .3, 'chrysanthemum'], [.5, .5, 'rings']]; const entry = entries[openingStep]; launch(width * entry[0], height * entry[1], entry[2], true); openingStep += 1; nextAuto = now + 550; }
+          else { launchSide = !launchSide; launch(width * (launchSide ? random(.18, .46) : random(.54, .82)), height * random(.23, .6)); nextAuto = now + random(compact ? 1000 : 780, compact ? 1500 : 1250); }
+        }
+        frame = requestAnimationFrame(render);
+      }
+
+      /* 仅手动燃放才弹出一句祝福，三秒后收起，不再常驻展示文字。 */
+      function manualLaunch(x, y) {
+        launch(x, y); wishIndex = (wishIndex + 1) % wishes.length; blessing.textContent = wishes[wishIndex];
+        blessing.classList.remove('is-visible'); void blessing.offsetWidth; blessing.classList.add('is-visible');
+        clearTimeout(blessingTimer); blessingTimer = setTimeout(() => blessing.classList.remove('is-visible'), 3000);
+      }
+      scene.addEventListener('pointerdown', (event) => { if (event.target.closest('button') || event.button > 0 || !event.isPrimary) return; const bounds = scene.getBoundingClientRect(); manualLaunch(event.clientX - bounds.left, event.clientY - bounds.top); }, { passive: true });
+      document.getElementById('launch-button').addEventListener('click', () => manualLaunch(width * random(.25, .75), height * random(.28, .53)));
+      /* 页面进入后台就暂停，回到前台和横竖屏切换时保持画布正确。 */
+      document.addEventListener('visibilitychange', () => { cancelAnimationFrame(frame); if (!document.hidden) { lastTime = performance.now(); nextAuto = lastTime + 400; frame = requestAnimationFrame(render); } });
+      const observer = new ResizeObserver(() => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(resize); }); observer.observe(scene);
+      motionPreference.addEventListener('change', () => { rockets = []; particles = []; buds = []; flashes = []; context.clearRect(0, 0, width, height); nextAuto = performance.now() + 700; });
+      resize(); lastTime = performance.now(); nextAuto = lastTime + 200; frame = requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
